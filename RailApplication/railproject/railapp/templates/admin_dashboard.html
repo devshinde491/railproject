@@ -1,0 +1,395 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Admin Dashboard - Railway Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2>Admin Dashboard</h2>
+            <p class="text-muted">Manage railway operations and monitor system performance</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="/admin/" class="btn btn-primary">Django Admin</a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Total Bookings</h5>
+                    <p class="display-4">{{ total_bookings|intcomma }}</p>
+                    <p class="mb-0">
+                        <span class="badge bg-light text-dark">
+                            <i class="bi bi-arrow-up"></i> {{ booking_growth }}% from last month
+                        </span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Confirmed Bookings</h5>
+                    <p class="display-4">{{ confirmed_bookings|intcomma }}</p>
+                    <p class="mb-0">
+                        <span class="badge bg-light text-dark">
+                            {{ confirmed_percentage }}% of total
+                        </span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Cancelled Bookings</h5>
+                    <p class="display-4">{{ cancelled_bookings|intcomma }}</p>
+                    <p class="mb-0">
+                        <span class="badge bg-light text-dark">
+                            {{ cancelled_percentage }}% of total
+                        </span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Today's Bookings</h5>
+                    <p class="display-4">{{ today_bookings|intcomma }}</p>
+                    <p class="mb-0">
+                        <span class="badge bg-light text-dark">
+                            <i class="bi bi-calendar"></i> {{ today|date:"d M Y" }}
+                        </span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue and Booking Charts -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Monthly Revenue</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="revenueChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Booking Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="bookingDistributionChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Bookings -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Recent Bookings</h5>
+            <a href="/admin/railway_app/booking/" class="btn btn-sm btn-primary">View All</a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>PNR</th>
+                            <th>User</th>
+                            <th>Train</th>
+                            <th>Journey Date</th>
+                            <th>Booking Date</th>
+                            <th>Status</th>
+                            <th>Amount</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in recent_bookings %}
+                        <tr>
+                            <td>{{ booking.pnr_number }}</td>
+                            <td>{{ booking.user.username }}</td>
+                            <td>{{ booking.train.name }} ({{ booking.train.train_number }})</td>
+                            <td>{{ booking.journey_date }}</td>
+                            <td>{{ booking.booking_date }}</td>
+                            <td>
+                                {% if booking.status == 'CONFIRMED' %}
+                                    <span class="badge bg-success">{{ booking.status }}</span>
+                                {% elif booking.status == 'CANCELLED' %}
+                                    <span class="badge bg-danger">{{ booking.status }}</span>
+                                {% elif booking.status == 'WAITLISTED' %}
+                                    <span class="badge bg-warning">{{ booking.status }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ booking.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>₹{{ booking.total_fare|intcomma }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="/admin/railway_app/booking/{{ booking.id }}/change/" class="btn btn-sm btn-info">View</a>
+                                    <button type="button" class="btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown">
+                                        <span class="visually-hidden">Toggle Dropdown</span>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#">Change Status</a></li>
+                                        <li><a class="dropdown-item" href="#">Print Ticket</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item text-danger" href="#">Cancel Booking</a></li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links and System Status -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Quick Links</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="d-grid">
+                                <a href="/admin/railway_app/train/" class="btn btn-outline-primary">
+                                    <i class="bi bi-train-front me-2"></i> Manage Trains
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-grid">
+                                <a href="/admin/railway_app/station/" class="btn btn-outline-primary">
+                                    <i class="bi bi-building me-2"></i> Manage Stations
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-grid">
+                                <a href="/admin/railway_app/trainclass/" class="btn btn-outline-primary">
+                                    <i class="bi bi-layers me-2"></i> Manage Train Classes
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-grid">
+                                <a href="/admin/railway_app/booking/" class="btn btn-outline-primary">
+                                    <i class="bi bi-ticket-perforated me-2"></i> Manage Bookings
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-grid">
+                                <a href="/admin/railway_app/userprofile/" class="btn btn-outline-primary">
+                                    <i class="bi bi-person me-2"></i> Manage User Profiles
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-grid">
+                                <a href="/admin/auth/user/" class="btn btn-outline-primary">
+                                    <i class="bi bi-people me-2"></i> Manage Users
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">System Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <p><strong>Server Time:</strong> {% now "F j, Y, H:i" %}</p>
+                        <p><strong>Database Status:</strong> <span class="text-success"><i class="bi bi-check-circle"></i> Connected</span></p>
+                        <p><strong>Last Backup:</strong> {% now "F j, Y" %}</p>
+                        <p><strong>System Load:</strong> <span class="text-success">Normal</span></p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary">
+                            <i class="bi bi-file-earmark-text me-2"></i> Generate Reports
+                        </button>
+                        <button class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-repeat me-2"></i> Backup Database
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Train Management -->
+    <div class="card mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Train Management</h5>
+            <a href="/admin/railway_app/train/add/" class="btn btn-sm btn-success">
+                <i class="bi bi-plus"></i> Add New Train
+            </a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Train Number</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Route</th>
+                            <th>Departure</th>
+                            <th>Arrival</th>
+                            <th>Runs On</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for train in trains %}
+                        <tr>
+                            <td>{{ train.train_number }}</td>
+                            <td>{{ train.name }}</td>
+                            <td><span class="badge bg-info">{{ train.get_train_type_display }}</span></td>
+                            <td>{{ train.source.code }} - {{ train.destination.code }}</td>
+                            <td>{{ train.departure_time }}</td>
+                            <td>{{ train.arrival_time }}</td>
+                            <td>{{ train.runs_on }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{% url 'manage_train_seats' train.id %}" class="btn btn-sm btn-primary">Manage Seats</a>
+                                    <a href="/admin/railway_app/train/{{ train.id }}/change/" class="btn btn-sm btn-info">Edit</a>
+                                    <a href="/admin/railway_app/train/{{ train.id }}/delete/" class="btn btn-sm btn-danger">Delete</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Revenue Chart
+    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+    const revenueChart = new Chart(revenueCtx, {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+            datasets: [{
+                label: 'Revenue (₹)',
+                data: [{{ monthly_revenue|safe }}],
+                backgroundColor: 'rgba(13, 110, 253, 0.2)',
+                borderColor: 'rgba(13, 110, 253, 1)',
+                borderWidth: 2,
+                tension: 0.3,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value.toLocaleString();
+                        }
+                    }
+                }
+            },
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return '₹' + context.raw.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Booking Distribution Chart
+    const bookingCtx = document.getElementById('bookingDistributionChart').getContext('2d');
+    const bookingChart = new Chart(bookingCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Confirmed', 'Cancelled', 'Waitlisted', '  {
+        type: 'doughnut',
+        data: {
+            labels: ['Confirmed', 'Cancelled', 'Waitlisted', 'Pending'],
+            datasets: [{
+                data: [{{ confirmed_bookings }}, {{ cancelled_bookings }}, {{ waitlisted_bookings|default:"0" }}, {{ pending_bookings|default:"0" }}],
+                backgroundColor: [
+                    'rgba(40, 167, 69, 0.8)',
+                    'rgba(220, 53, 69, 0.8)',
+                    'rgba(255, 193, 7, 0.8)',
+                    'rgba(108, 117, 125, 0.8)'
+                ],
+                borderColor: [
+                    'rgba(40, 167, 69, 1)',
+                    'rgba(220, 53, 69, 1)',
+                    'rgba(255, 193, 7, 1)',
+                    'rgba(108, 117, 125, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        margin-bottom: 1.5rem;
+    }
+    
+    .card-header {
+        background-color: rgba(0, 0, 0, 0.03);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.125);
+    }
+    
+    .table th {
+        font-weight: 600;
+    }
+    
+    .badge {
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
+

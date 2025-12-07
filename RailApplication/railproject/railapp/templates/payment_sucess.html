@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+  <h2>Payment Successful!</h2>
+  <p>Your booking for PNR <strong>{{ booking.pnr }}</strong> has been confirmed.</p>
+
+  <h3>Booking Details</h3>
+  <table class="table">
+    <tr>
+      <th>Train</th>
+      <td>{{ booking.train.name }} ({{ booking.train.train_number }})</td>
+    </tr>
+    <tr>
+      <th>Class</th>
+      <td>{{ booking.train_class.name }}</td>
+    </tr>
+    <tr>
+      <th>Journey Date</th>
+      <td>{{ booking.journey_date|date:"d M Y" }}</td>
+    </tr>
+    <tr>
+      <th>Total Fare</th>
+      <td>₹{{ booking.total_fare }}</td>
+    </tr>
+  </table>
+
+  <h3>Passenger Details</h3>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Seat Number</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for passenger in booking.passengers.all %}
+      <tr>
+        <td>{{ passenger.name }}</td>
+        <td>{{ passenger.age }}</td>
+        <td>{{ passenger.seat_number }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p>Thank you for booking with us!</p>
+</div>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Register - Railway Booking System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-md-10">
+
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-primary text-white text-center py-4 rounded-top-4">
+                    <h3 class="mb-0">Create Your Account</h3>
+                    <small>Join thousands of passengers booking with ease</small>
+                </div>
+
+                <div class="card-body p-5">
+
+                    <!-- Show non-field errors (like password mismatch) -->
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                                {{ error }}<br>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        <!-- Username & Email -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.username.label }} <span class="text-danger">*</span></label>
+                                {{ form.username|add_class:"form-control"|attr:"placeholder:Choose username" }}
+                                {% if form.username.errors %}
+                                    <div class="text-danger small mt-1">{{ form.username.errors|join:" " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.email.label }} <span class="text-danger">*</span></label>
+                                {{ form.email|add_class:"form-control"|attr:"placeholder:you@example.com" }}
+                                {% if form.email.errors %}
+                                    <div class="text-danger small mt-1">{{ form.email.errors|join:" " }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- First & Last Name -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.first_name.label }} <span class="text-danger">*</span></label>
+                                {{ form.first_name|add_class:"form-control"|attr:"placeholder:First Name" }}
+                                {% if form.first_name.errors %}
+                                    <div class="text-danger small mt-1">{{ form.first_name.errors|join:" " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.last_name.label }} <span class="text-danger">*</span></label>
+                                {{ form.last_name|add_class:"form-control"|attr:"placeholder:Last Name" }}
+                                {% if form.last_name.errors %}
+                                    <div class="text-danger small mt-1">{{ form.last_name.errors|join:" " }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Passwords -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Password <span class="text-danger">*</span></label>
+                                {{ form.password1|add_class:"form-control"|attr:"placeholder:Min 8 chars, 1 letter & 1 number" }}
+                                {% if form.password1.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.password1.errors|join:"<br>" }}
+                                    </div>
+                                {% else %}
+                                    <small class="text-muted">8+ chars, must have letter & number</small>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Confirm Password <span class="text-danger">*</span></label>
+                                {{ form.password2|add_class:"form-control"|attr:"placeholder:Retype password" }}
+                                {% if form.password2.errors %}
+                                    <div class="text-danger small mt-1">{{ form.password2.errors|join:" " }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Phone & DOB -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.phone_number.label }} <span class="text-danger">*</span></label>
+                                {{ form.phone_number|add_class:"form-control"|attr:"placeholder:10-digit mobile" }}
+                                {% if form.phone_number.errors %}
+                                    <div class="text-danger small mt-1">{{ form.phone_number.errors|join:" " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.date_of_birth.label }} <span class="text-danger">*</span></label>
+                                {{ form.date_of_birth|add_class:"form-control" }}
+                                {% if form.date_of_birth.errors %}
+                                    <div class="text-danger small mt-1">{{ form.date_of_birth.errors|join:" " }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Address -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">{{ form.address.label }} <span class="text-danger">*</span></label>
+                            {{ form.address|add_class:"form-control"|attr:"rows:3"|attr:"placeholder:Full permanent address" }}
+                            {% if form.address.errors %}
+                                <div class="text-danger small mt-1">{{ form.address.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- ID Proof -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.id_proof_type.label }} <span class="text-danger">*</span></label>
+                                {{ form.id_proof_type|add_class:"form-select" }}
+                                {% if form.id_proof_type.errors %}
+                                    <div class="text-danger small mt-1">{{ form.id_proof_type.errors|join:" " }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.id_proof_number.label }} <span class="text-danger">*</span></label>
+                                {{ form.id_proof_number|add_class:"form-control"|attr:"placeholder:e.g. AB1234567 or 123456789012" }}
+                                {% if form.id_proof_number.errors %}
+                                    <div class="text-danger small mt-1">{{ form.id_proof_number.errors|join:" " }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Submit -->
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                Create Account
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <p class="mb-0 text-muted">
+                            Already have an account?
+                            <a href="{% url 'login' %}" class="text-primary fw-bold">Login here</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

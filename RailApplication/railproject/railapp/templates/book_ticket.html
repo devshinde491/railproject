@@ -1,0 +1,553 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Ticket - Railway Management System{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">
+        <h4 class="mb-0">Book Ticket</h4>
+    </div>
+    <div class="card-body">
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <h5>Train Details</h5>
+                <div class="card bg-light">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0">{{ train.train_number }} - {{ train.name }}</h6>
+                            <span class="badge bg-info">{{ train.get_train_type_display }}</span>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-md-6">
+                                <p class="mb-0"><strong>From:</strong> {{ train.source.name }} ({{ train.source.code }})</p>
+                                <p class="mb-0 text-muted"><small>Departure: {{ train.departure_time }}</small></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-0"><strong>To:</strong> {{ train.destination.name }} ({{ train.destination.code }})</p>
+                                <p class="mb-0 text-muted"><small>Arrival: {{ train.arrival_time }}</small></p>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <p class="mb-0"><strong>Distance:</strong> {{ train.distance }} km</p>
+                            <p class="mb-0"><strong>Duration:</strong> 
+                                {% with hours=train.arrival_time.hour|add:"-"|add:train.departure_time.hour %}
+                                {% with minutes=train.arrival_time.minute|add:"-"|add:train.departure_time.minute %}
+                                {{ hours }} hrs {{ minutes }} mins
+                                {% endwith %}
+                                {% endwith %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h5>Available Classes</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Class</th>
+                                <th>Description</th>
+                                <th>Available Seats</th>
+                                <th>Fare (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for avail in class_availability %}
+                            <tr>
+                                <td>{{ avail.train_class.name }} ({{ avail.train_class.code }})</td>
+                                <td>{{ avail.train_class.description }}</td>
+                                <td>
+                                    {% if avail.available_seats > 10 %}
+                                        <span class="text-success">{{ avail.available_seats }}</span>
+                                    {% elif avail.available_seats > 0 %}
+                                        <span class="text-warning">{{ avail.available_seats }}</span>
+                                    {% else %}
+                                        <span class="text-danger">{{ avail.available_seats }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>₹{{ train.calculate_fare|floatformat:2 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <form method="post" id="booking-form">
+            {% csrf_token %}
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Journey Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="id_journey_date" class="form-label">Journey Date <span class="text-danger">*</span></label>
+                            {{ booking_form.journey_date }}
+                            {% if booking_form.journey_date.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ booking_form.journey_date.errors }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="id_train_class" class="form-label">Travel Class <span class="text-danger">*</span></label>
+                            {{ booking_form.train_class }}
+                            {% if booking_form.train_class.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ booking_form.train_class.errors }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="id_num_passengers" class="form-label">Number of Passengers <span class="text-danger">*</span></label>
+                            {{ booking_form.num_passengers }}
+                            {% if booking_form.num_passengers.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ booking_form.num_passengers.errors }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Maximum 6 passengers per booking</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Passenger Details</h5>
+                    <button type="button" id="add-passenger" class="btn btn-sm btn-primary">
+                        <i class="bi bi-person-plus"></i> Add Passenger
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="passenger-forms">
+                        {{ passenger_formset.management_form }}
+                        {% for form in passenger_formset %}
+                        <div class="card mb-3 passenger-form">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">Passenger {{ forloop.counter }}</h6>
+                                {% if forloop.counter > 1 %}
+                                <button type="button" class="btn btn-sm btn-danger remove-passenger">
+                                    <i class="bi bi-person-dash"></i> Remove
+                                </button>
+                                {% endif %}
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="{{ form.name.id_for_label }}" class="form-label">Full Name <span class="text-danger">*</span></label>
+                                        {{ form.name }}
+                                        {% if form.name.errors %}
+                                            <div class="invalid-feedback d-block">
+                                                {{ form.name.errors }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-2 mb-3">
+                                        <label for="{{ form.age.id_for_label }}" class="form-label">Age <span class="text-danger">*</span></label>
+                                        {{ form.age }}
+                                        {% if form.age.errors %}
+                                            <div class="invalid-feedback d-block">
+                                                {{ form.age.errors }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label for="{{ form.gender.id_for_label }}" class="form-label">Gender <span class="text-danger">*</span></label>
+                                        {{ form.gender }}
+                                        {% if form.gender.errors %}
+                                            <div class="invalid-feedback d-block">
+                                                {{ form.gender.errors }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="{{ form.berth_preference.id_for_label }}" class="form-label">Berth Preference</label>
+                                        {{ form.berth_preference }}
+                                        {% if form.berth_preference.errors %}
+                                            <div class="invalid-feedback d-block">
+                                                {{ form.berth_preference.errors }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="{{ form.id_proof_number.id_for_label }}" class="form-label">ID Proof Number</label>
+                                        <input type="text" name="{{ form.prefix }}-id_proof_number" id="{{ form.prefix }}-id_proof_number" class="form-control">
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="{{ form.prefix }}-is_senior_citizen" id="{{ form.prefix }}-is_senior_citizen">
+                                            <label class="form-check-label" for="{{ form.prefix }}-is_senior_citizen">
+                                                Senior Citizen (60+ years) - Eligible for concession
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Contact Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="contact_email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="contact_email" name="contact_email" value="{{ user.email }}" required>
+                            <div class="form-text">E-Ticket will be sent to this email</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="contact_phone" class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" id="contact_phone" name="contact_phone" value="{{ user.profile.phone_number }}" required>
+                            <div class="form-text">For booking updates and notifications</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Fare Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <td>Base Fare</td>
+                                    <td class="text-end">₹<span id="base-fare">0.00</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Reservation Charges</td>
+                                    <td class="text-end">₹<span id="reservation-charges">0.00</span></td>
+                                </tr>
+                                <tr>
+                                    <td>GST (5%)</td>
+                                    <td class="text-end">₹<span id="gst">0.00</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Convenience Fee</td>
+                                    <td class="text-end">₹<span id="convenience-fee">0.00</span></td>
+                                </tr>
+                                <tr class="table-active fw-bold">
+                                    <td>Total Amount</td>
+                                    <td class="text-end">₹<span id="total-amount">0.00</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="terms-checkbox" required>
+                <label class="form-check-label" for="terms-checkbox">
+                    I agree to the <a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">terms and conditions</a> and <a href="#" data-bs-toggle="modal" data-bs-target="#cancellationModal">cancellation policy</a>
+                </label>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary btn-lg">Proceed to Payment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Terms and Conditions Modal -->
+<div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="termsModalLabel">Terms and Conditions</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6>1. Booking and Reservation</h6>
+                <p>Tickets are issued subject to the Indian Railway Rules for the time being in force and also subject to the terms and conditions specified below.</p>
+                
+                <h6>2. Identity Verification</h6>
+                <p>Passengers are required to carry valid ID proof during the journey. The ID proof details should match with the details provided at the time of booking.</p>
+                
+                <h6>3. Ticket Validity</h6>
+                <p>E-tickets are valid only for the coach, date, train, and passengers specified on the ticket.</p>
+                
+                <h6>4. Children Policy</h6>
+                <p>Children below 5 years of age can travel without a ticket. Children aged 5 and above require a full ticket.</p>
+                
+                <h6>5. Luggage Allowance</h6>
+                <p>Free allowance of luggage in all classes is available as per Railway Rules. Excess luggage is charged at the time of booking or during the journey.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancellation Policy Modal -->
+<div class="modal fade" id="cancellationModal" tabindex="-1" aria-labelledby="cancellationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cancellationModalLabel">Cancellation Policy</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Cancellation Charges</h6>
+                <ul>
+                    <li>If cancelled more than 48 hours before departure: 25% of fare</li>
+                    <li>If cancelled between 48 and 24 hours before departure: 50% of fare</li>
+                    <li>If cancelled between 24 and 12 hours before departure: 75% of fare</li>
+                    <li>If cancelled less than 12 hours before departure: No refund</li>
+                </ul>
+                
+                <h6>Refund Process</h6>
+                <p>Refunds will be processed within 5-7 working days and will be credited to the original payment method used for booking.</p>
+                
+                <h6>No-Show Policy</h6>
+                <p>In case of no-show, the entire ticket amount will be forfeited.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const addPassengerBtn = document.getElementById("add-passenger");
+        const passengerForms = document.getElementById("passenger-forms");
+        const totalFormsInput = document.querySelector('[name="passengers-TOTAL_FORMS"]');
+        const numPassengersInput = document.getElementById("id_num_passengers");
+        const trainClassSelect = document.getElementById("id_train_class");
+        
+        // Initialize fare calculation
+        updateFareSummary();
+        
+        // Add event listeners for fare calculation
+        numPassengersInput.addEventListener("change", updateFareSummary);
+        trainClassSelect.addEventListener("change", updateFareSummary);
+        
+        // Add passenger form
+        addPassengerBtn.addEventListener("click", function() {
+            const formCount = parseInt(totalFormsInput.value);
+            const maxPassengers = 6;
+            
+            if (formCount >= maxPassengers) {
+                alert("Maximum 6 passengers allowed per booking");
+                return;
+            }
+            
+            // Clone the first form
+            const formTemplate = document.querySelector(".passenger-form").cloneNode(true);
+            
+            // Update form header
+            const formHeader = formTemplate.querySelector(".card-header h6");
+            formHeader.textContent = `Passenger ${formCount + 1}`;
+            
+            // Add remove button if not already present
+            if (!formTemplate.querySelector(".remove-passenger")) {
+                const headerDiv = formTemplate.querySelector(".card-header");
+                const removeBtn = document.createElement("button");
+                removeBtn.type = "button";
+                removeBtn.className = "btn btn-sm btn-danger remove-passenger";
+                removeBtn.innerHTML = '<i class="bi bi-person-dash"></i> Remove';
+                headerDiv.appendChild(removeBtn);
+            }
+            
+            // Update form IDs and names
+            const inputs = formTemplate.querySelectorAll("input, select");
+            inputs.forEach(input => {
+                const name = input.getAttribute("name");
+                if (name) {
+                    const newName = name.replace(/passengers-\d+/, `passengers-${formCount}`);
+                    input.setAttribute("name", newName);
+                }
+                
+                const id = input.getAttribute("id");
+                if (id) {
+                    const newId = id.replace(/passengers-\d+/, `passengers-${formCount}`);
+                    input.setAttribute("id", newId);
+                }
+                
+                // Clear values
+                if (input.type !== "checkbox") {
+                    input.value = "";
+                } else {
+                    input.checked = false;
+                }
+            });
+            
+            // Update labels
+            const labels = formTemplate.querySelectorAll("label");
+            labels.forEach(label => {
+                const forAttr = label.getAttribute("for");
+                if (forAttr) {
+                    const newFor = forAttr.replace(/passengers-\d+/, `passengers-${formCount}`);
+                    label.setAttribute("for", newFor);
+                }
+            });
+            
+            // Add the new form
+            passengerForms.appendChild(formTemplate);
+            
+            // Update total forms
+            totalFormsInput.value = formCount + 1;
+            
+            // Update number of passengers input
+            numPassengersInput.value = formCount + 1;
+            
+            // Update fare summary
+            updateFareSummary();
+            
+            // Add event listener to remove button
+            addRemoveEventListeners();
+        });
+        
+        // Function to add event listeners to remove buttons
+        function addRemoveEventListeners() {
+            const removeButtons = document.querySelectorAll(".remove-passenger");
+            removeButtons.forEach(button => {
+                button.addEventListener("click", function() {
+                    const form = this.closest(".passenger-form");
+                    form.remove();
+                    
+                    // Update total forms
+                    const formCount = document.querySelectorAll(".passenger-form").length;
+                    totalFormsInput.value = formCount;
+                    
+                    // Update number of passengers input
+                    numPassengersInput.value = formCount;
+                    
+                    // Renumber the forms
+                    document.querySelectorAll(".passenger-form").forEach((form, index) => {
+                        const header = form.querySelector(".card-header h6");
+                        header.textContent = `Passenger ${index + 1}`;
+                    });
+                    
+                    // Update fare summary
+                    updateFareSummary();
+                });
+            });
+        }
+        
+        // Initialize remove button event listeners
+        addRemoveEventListeners();
+        
+        // Function to update fare summary
+        function updateFareSummary() {
+            const numPassengers = parseInt(numPassengersInput.value) || 1;
+            const trainClassId = trainClassSelect.value;
+            
+            // Get base fare from the table
+            let baseFare = 0;
+            if (trainClassId) {
+                const rows = document.querySelectorAll("table tbody tr");
+                for (const row of rows) {
+                    const cells = row.querySelectorAll("td");
+                    if (cells.length >= 4) {
+                        const classCell = cells[0].textContent;
+                        const fareCell = cells[3].textContent;
+                        
+                        // Extract class ID from the option text
+                        const selectedOption = trainClassSelect.options[trainClassSelect.selectedIndex];
+                        const selectedClassText = selectedOption.textContent;
+                        
+                        if (classCell.includes(selectedClassText)) {
+                            // Extract fare amount
+                            const fareMatch = fareCell.match(/₹([\d,]+(\.\d+)?)/);
+                            if (fareMatch && fareMatch[1]) {
+                                baseFare = parseFloat(fareMatch[1].replace(/,/g, ''));
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Calculate fare components
+            const totalBaseFare = baseFare * numPassengers;
+            const reservationCharges = 20 * numPassengers;
+            const gst = (totalBaseFare + reservationCharges) * 0.05;
+            const convenienceFee = 30;
+            const totalAmount = totalBaseFare + reservationCharges + gst + convenienceFee;
+            
+            // Update the fare summary
+            document.getElementById("base-fare").textContent = totalBaseFare.toFixed(2);
+            document.getElementById("reservation-charges").textContent = reservationCharges.toFixed(2);
+            document.getElementById("gst").textContent = gst.toFixed(2);
+            document.getElementById("convenience-fee").textContent = convenienceFee.toFixed(2);
+            document.getElementById("total-amount").textContent = totalAmount.toFixed(2);
+        }
+        
+        // Form validation
+        const bookingForm = document.getElementById("booking-form");
+        bookingForm.addEventListener("submit", function(event) {
+            const numPassengers = parseInt(numPassengersInput.value) || 0;
+            const passengerForms = document.querySelectorAll(".passenger-form");
+            
+            if (numPassengers !== passengerForms.length) {
+                event.preventDefault();
+                alert(`Number of passengers (${numPassengers}) does not match the number of passenger forms (${passengerForms.length}). Please adjust.`);
+                return;
+            }
+            
+            const termsCheckbox = document.getElementById("terms-checkbox");
+            if (!termsCheckbox.checked) {
+                event.preventDefault();
+                alert("Please agree to the terms and conditions and cancellation policy.");
+                return;
+            }
+        });
+    });
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .passenger-form {
+        transition: all 0.3s ease;
+    }
+    
+    .passenger-form:hover {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    
+    .card-header {
+        background-color: rgba(0, 0, 0, 0.03);
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+    
+    .text-danger {
+        color: #dc3545;
+    }
+    
+    .invalid-feedback {
+        display: block;
+        width: 100%;
+        margin-top: 0.25rem;
+        font-size: 0.875em;
+        color: #dc3545;
+    }
+</style>
+{% endblock %}
+

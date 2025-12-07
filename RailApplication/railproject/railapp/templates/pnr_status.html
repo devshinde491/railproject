@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}PNR Status - Railway Management System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-ticket-perforated me-2"></i>
+                    PNR Status Check
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post" class="mb-4">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label for="pnr" class="form-label">Enter PNR Number:</label>
+                                <input type="text" class="form-control" id="pnr" name="pnr" 
+                                       placeholder="Enter 10-digit PNR number" maxlength="10" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="form-label">&nbsp;</label>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="bi bi-search me-1"></i> Check Status
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+                {% if booking %}
+                    <div class="alert alert-info">
+                        <h5><i class="bi bi-info-circle me-2"></i>Booking Found</h5>
+                        <p class="mb-0">PNR: <strong>{{ booking.pnr }}</strong></p>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card border-primary">
+                                <div class="card-header bg-primary text-white">
+                                    <h6 class="mb-0">Train Details</h6>
+                                </div>
+                                <div class="card-body">
+                                    <p><strong>Train:</strong> {{ booking.train.name }} ({{ booking.train.train_number }})</p>
+                                    <p><strong>From:</strong> {{ booking.train.source.name }}</p>
+                                    <p><strong>To:</strong> {{ booking.train.destination.name }}</p>
+                                    <p><strong>Date:</strong> {{ booking.journey_date|date:"d M Y" }}</p>
+                                    <p><strong>Class:</strong> {{ booking.train_class.name }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-success">
+                                <div class="card-header bg-success text-white">
+                                    <h6 class="mb-0">Booking Status</h6>
+                                </div>
+                                <div class="card-body">
+                                    <p><strong>Status:</strong> 
+                                        <span class="badge bg-{% if booking.status == 'CONFIRMED' %}success{% elif booking.status == 'PENDING' %}warning{% else %}danger{% endif %}">
+                                            {{ booking.status }}
+                                        </span>
+                                    </p>
+                                    <p><strong>Passengers:</strong> {{ booking.num_passengers }}</p>
+                                    <p><strong>Total Fare:</strong> ₹{{ booking.total_fare }}</p>
+                                    {% if booking.booking_date %}
+                                        <p><strong>Booked On:</strong> {{ booking.booking_date|date:"d M Y, H:i" }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if booking.passengers.all %}
+                        <div class="mt-4">
+                            <h5><i class="bi bi-people me-2"></i>Passenger Details</h5>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Age</th>
+                                            <th>Gender</th>
+                                            <th>Berth</th>
+                                            {% if booking.status == 'CONFIRMED' %}
+                                                <th>Seat</th>
+                                            {% endif %}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for passenger in booking.passengers.all %}
+                                            <tr>
+                                                <td>{{ passenger.name }}</td>
+                                                <td>{{ passenger.age }}</td>
+                                                <td>{{ passenger.get_gender_display }}</td>
+                                                <td>{{ passenger.get_berth_preference_display }}</td>
+                                                {% if booking.status == 'CONFIRMED' %}
+                                                    <td>
+                                                        {% if passenger.seat_number %}
+                                                            <span class="badge bg-info">{{ passenger.seat_number }}</span>
+                                                        {% else %}
+                                                            <span class="text-muted">-</span>
+                                                        {% endif %}
+                                                    </td>
+                                                {% endif %}
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="mt-4 text-center">
+                        <a href="{% url 'booking_detail' booking.pnr %}" class="btn btn-outline-primary">
+                            <i class="bi bi-eye me-1"></i> View Full Details
+                        </a>
+                    </div>
+                {% elif request.method == 'POST' %}
+                    <div class="alert alert-warning">
+                        <h5><i class="bi bi-exclamation-triangle me-2"></i>No Booking Found</h5>
+                        <p class="mb-0">No booking found with the provided PNR number. Please check the PNR and try again.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

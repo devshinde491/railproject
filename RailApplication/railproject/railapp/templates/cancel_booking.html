@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Cancel Booking{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    Cancel Booking
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <h5>Are you sure you want to cancel this booking?</h5>
+                    <p class="mb-0">This action cannot be undone.</p>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Booking Details</h6>
+                        <p><strong>PNR:</strong> {{ booking.pnr }}</p>
+                        <p><strong>Train:</strong> {{ booking.train.name }} ({{ booking.train.train_number }})</p>
+                        <p><strong>Class:</strong> {{ booking.train_class.name }}</p>
+                        <p><strong>Journey Date:</strong> {{ booking.journey_date }}</p>
+                        <p><strong>Passengers:</strong> {{ booking.num_passengers }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Fare Details</h6>
+                        <p><strong>Total Fare:</strong> ₹{{ booking.total_fare }}</p>
+                        <p><strong>Status:</strong> {{ booking.status }}</p>
+                    </div>
+                </div>
+                
+                <form method="post" class="mt-4">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'user_dashboard' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-1"></i> Go Back
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-x-circle me-1"></i> Cancel Booking
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+  <h2>Payment for Booking #{{ booking.id }}</h2>
+  <p>Total Amount: ₹{{ booking.total_fare }}</p>
+
+  <button id="payButton" class="btn btn-primary">Pay with Razorpay</button>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  document.getElementById('payButton').onclick = function() {
+    fetch(`/create-razorpay-order/{{ booking.id }}/`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          const options = {
+            key: data.key_id,  // Use the key_id from the response
+            amount: data.amount,
+            currency: data.currency,
+            name: 'RailApplication',
+            description: 'Train Ticket Booking',
+            order_id: data.order_id,
+            handler: function(response) {
+              // Redirect to payment verification
+              const url = `/verify-payment/{{ booking.id }}/?payment_id=${response.razorpay_payment_id}&order_id=${response.razorpay_order_id}&signature=${response.razorpay_signature}`;
+              window.location.href = url;
+            },
+            prefill: {
+              name: '{{ request.user.get_full_name }}',
+              email: '{{ request.user.email }}',
+              contact: '{{ request.user.userprofile.phone_number|default:"" }}',
+            },
+            theme: {
+              color: '#3399cc',
+            },
+          };
+          const rzp = new Razorpay(options);
+          rzp.open();
+        } else {
+          alert(`Error: ${data.error}`);
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while processing your payment.');
+      });
+  };
+</script>
+{% endblock %}

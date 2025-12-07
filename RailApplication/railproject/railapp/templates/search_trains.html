@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Search Trains - Railway Booking{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Hero Search Card -->
+    <div class="card shadow-lg border-0 rounded-4 overflow-hidden mb-5">
+        <div class="card-header bg-gradient bg-primary text-white text-center py-4">
+            <h3 class="mb-0 text-center">
+                <i class="bi bi-train-front me-3"></i>Search Trains
+            </h3>
+            <p class="text-center mb-0 mt-2 opacity-90">Find & book your perfect journey</p>
+        </div>
+
+        <div class="card-body p-5 bg-light">
+            <form method="post" class="row g-3 align-items-end">
+                {% csrf_token %}
+
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label fw-bold text-primary">From Station</label>
+                    <div class="position-relative">
+                        {{ form.source|add_class:"form-select form-select-lg" }}
+                    </div>
+                    {% if form.source.errors %}
+                        <small class="text-danger">{{ form.source.errors|join:" " }}</small>
+                    {% endif %}
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label fw-bold text-primary">To Station</label>
+                    <div class="position-relative">
+                        {{ form.destination|add_class:"form-select form-select-lg" }}
+                    </div>
+                    {% if form.destination.errors %}
+                        <small class="text-danger">{{ form.destination.errors|join:" " }}</small>
+                    {% endif %}
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label fw-bold text-primary">Journey Date</label>
+                    {{ form.date|add_class:"form-control form-control-lg"|attr:"min:"|add:today }}
+                    {% if form.date.errors %}
+                        <small class="text-danger">{{ form.date.errors|join:" " }}</small>
+                    {% endif %}
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label fw-bold text-primary">Train Type (Optional)</label>
+                    {{ form.train_type|add_class:"form-select form-select-lg" }}
+                </div>
+
+                <div class="col-12 text-center mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow">
+                        <i class="bi bi-search me-2"></i> Search Trains
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results -->
+    {% if trains %}
+        <div class="text-center mb-4">
+            <h4 class="text-success">
+                <i class="bi bi-check2-circle"></i>
+                {{ trains|length }} Train{{ trains|length|pluralize:"s" }} Found
+            </h4>
+        </div>
+
+        <div class="row g-4">
+            {% for train in trains %}
+            <div class="col-lg-6">
+                <div class="card h-100 shadow-sm border-0 hover-shadow transition">
+                    <div class="card-body p-4">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h5 class="mb-1 fw-bold text-primary">
+                                    {{ train.name }}
+                                    <span class="text-muted fs-6">({{ train.train_number }})</span>
+                                </h5>
+                                <p class="mb-2">
+                                    <span class="badge bg-info text-dark fs-6">{{ train.get_train_type_display }}</span>
+                                </p>
+
+                                <div class="row text-muted small">
+                                    <div class="col-6">
+                                        <strong>{{ train.source.name }}</strong><br>
+                                        <small>{{ train.source.code }} • {{ train.departure_time }}</small>
+                                    </div>
+                                    <div class="col-6 text-end">
+                                        <strong>{{ train.destination.name }}</strong><br>
+                                        <small>{{ train.destination.code }} • {{ train.arrival_time }}</small>
+                                    </div>
+                                </div>
+
+                                <div class="text-center my-3">
+                                    <span class="text-muted">──────</span>
+                                    <i class="bi bi-arrow-right mx-2 text-primary"></i>
+                                    <span class="text-muted">──────</span>
+                                    <div class="text-primary fw-bold mt-1">
+                                        {% with dep=train.departure_time|time:"H:i" arr=train.arrival_time|time:"H:i" %}
+                                            {% with dep_h=dep|slice:":2"|add:"0"|int arr_h=arr|slice:":2"|add:"0"|int %}
+                                                {% with duration_h=arr_h|add:dep_h|sub:dep_h|add:24|mod:24 %}
+                                                    {{ duration_h }}h
+                                                    {% with dep_m=dep|slice:"3:"|int arr_m=arr|slice:"3:"|int %}
+                                                        {{ arr_m|add:60|sub:dep_m|mod:60 }}m
+                                                    {% endwith %}
+                                                {% endwith %}
+                                            {% endwith %}
+                                        {% endwith %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4 text-md-end">
+                                <div class="mb-3">
+                                    <strong>Available Classes:</strong><br>
+                                    {% for avail in train.trainclassavailability_set.all %}
+                                        {% if avail.available_seats > 0 %}
+                                            <span class="badge bg-success me-1 mb-1 fs-6">
+                                                {{ avail.train_class.name }} ({{ avail.available_seats }})
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary me-1 mb-1 text-decoration-line-through">
+                                                {{ avail.train_class.name }}
+                                            </span>
+                                        {% endif %}
+                                    {% empty %}
+                                        <span class="text-danger small">No seats</span>
+                                    {% endfor %}
+                                </div>
+
+                                <a href="{% url 'book_ticket' train.id %}"
+                                   class="btn btn-primary btn-lg w-100 rounded-pill shadow-sm">
+                                    <i class="bi bi-ticket-perforated"></i> Book Now
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+    {% elif request.method == 'POST' %}
+        <div class="text-center py-5">
+            <i class="bi bi-emoji-frown fs-1 text-muted"></i>
+            <h4 class="text-muted mt-3">No trains found</h4>
+            <p>Try different date or route</p>
+            <a href="{% url 'search_trains' %}" class="btn btn-outline-primary">Search Again</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bg-gradient {
+        background: linear-gradient(135deg, #4158d0 0%, #c850c0 100%) !important;
+    }
+    .hover-shadow {
+        transition: all 0.3s ease;
+    }
+    .hover-shadow:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 15px 35px rgba(0,0,0,0.1) !important;
+    }
+    .card {
+        border-radius: 1rem;
+    }
+    .form-select-lg, .form-control-lg {
+        border-radius: 0.8rem;
+        padding: 0.8rem 1rem;
+    }
+    .btn-lg {
+        padding: 0.8rem 2rem;
+        font-size: 1.1rem;
+    }
+</style>
+{% endblock %}
